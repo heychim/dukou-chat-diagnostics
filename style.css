@@ -1,0 +1,96 @@
+/* Keep all selectors inside the mounting point. Hosts can override --cd-* per view. */
+.chat-diag {
+  --ink: var(--cd-ink, #282d31);
+  --muted: var(--cd-muted, #5b666d);
+  --line: var(--cd-line, #e4e7e9);
+  --paper: var(--cd-paper, #fff);
+  --link: var(--cd-link, #345a69);
+  --mark: var(--cd-mark, #647e89);
+  --warn: var(--cd-warn, #8c5144);
+  --ok: var(--cd-ok, #356956);
+  color: var(--ink);
+  font: 13px/1.6 system-ui, "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  max-block-size: var(--cd-height, 72dvh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.chat-diag *, .chat-diag { box-sizing: border-box }
+.chat-diag :is(button,select) {
+  font: inherit; color: inherit; border: 0; background: transparent; min-height: 44px;
+  padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; text-align: left;
+}
+.chat-diag button:disabled { opacity: .6; cursor: wait }
+.chat-diag :is(button,select,textarea):focus-visible { outline: 2px solid var(--link); outline-offset: -2px }
+.chat-diag :is(h3,p,ol) { margin: 0; padding: 0 }
+.chat-diag :is(h3,strong) { font-size: 14px; font-weight: 550; color: inherit }
+.chat-diag :is(p,small) { color: var(--muted); line-height: 1.65 }
+.chat-diag small { display: block; font-size: 12px }
+.chat-diag ol { list-style: none }
+.chat-diag .cd-line, .chat-diag .cd-actions { display: flex; align-items: center; gap: 10px }
+.chat-diag .cd-actions { flex-wrap: wrap; gap: 0 21px; color: var(--link); font-weight: 500 }
+.chat-diag .cd-actions button:hover, .chat-diag .cd-back:hover { text-decoration: underline; text-underline-offset: 5px }
+.chat-diag .cd-error { color: var(--warn) }
+.chat-diag .cd-notice {
+  position: relative; padding: 14px 16px 14px 21px;
+  background: var(--cd-tint, #f1f4f5);
+}
+.chat-diag .cd-notice::before {
+  content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px;
+  background: var(--mark);
+}
+.chat-diag .cd-notice:is(.cd-recovered,.cd-completed)::before { background: var(--ok) }
+.chat-diag .cd-notice p { margin-top: 4px }
+.chat-diag .cd-notice .cd-actions { margin: 5px 0 -9px }
+.chat-diag .cd-fixed { position: sticky; top: 0; z-index: 1; background: var(--paper) }
+.chat-diag .cd-fixed small { margin-left: auto }
+.chat-diag .cd-fixed h3 { font-size: 14px }
+.chat-diag .cd-back { color: var(--link); min-width: 48px }
+.chat-diag .cd-heading { margin: 20px 0 7px; justify-content: space-between }
+.chat-diag .cd-list>li, .chat-diag .cd-section { border-bottom: 1px solid var(--line) }
+.chat-diag .cd-list>li:last-child { border-bottom: 0 }
+.chat-diag :is(.cd-toggle,.cd-row) {
+  width: 100%; display: flex; gap: 12px; align-items: center; min-height: 55px;
+  font-size: 14px; text-align: left; padding-right: 6px;
+}
+.chat-diag .cd-row { padding-block: 12px }
+.chat-diag .cd-row:hover .cd-name strong { color: var(--link) }
+.chat-diag .cd-toggle { font-size: 15px; font-weight: 500 }
+.chat-diag .cd-arrow, .chat-diag .cd-select::after {
+  display: inline-block; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1px 1px 0;
+  flex: 0 0 7px; transform: rotate(-45deg);
+}
+.chat-diag .cd-select::after, .chat-diag .cd-toggle[aria-expanded=true] .cd-arrow { transform: rotate(45deg); margin-bottom: 4px }
+.chat-diag .cd-help { flex: 0 0 44px; text-align: center; font-size: 0 }
+.chat-diag .cd-help::after {
+  content: "?"; display: inline-grid; place-items: center; font: 12px/1.2 system-ui;
+  width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 50%; color: var(--muted);
+}
+.chat-diag .cd-hint, .chat-diag .cd-storage { padding: 4px 0 12px }
+.chat-diag .cd-hint { font-size: 12px }
+.chat-diag .cd-select { position: relative; display: inline-flex; align-items: center }
+.chat-diag .cd-select select { appearance: none; padding-right: 18px; font-weight: 500 }
+.chat-diag .cd-select::after { content:""; position: absolute; right: 3px; pointer-events: none }
+.chat-diag .cd-dot { flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--mark) }
+.chat-diag .cd-state { margin-left: auto; white-space: nowrap; font-size: 12px; color: var(--muted); text-align: right }
+.chat-diag :is(.cd-failed,.cd-interrupted) .cd-state { color: var(--warn) }
+.chat-diag :is(.cd-completed,.cd-recovered) .cd-state { color: var(--ok) }
+.chat-diag .cd-steps li { padding: 12px 0 }
+.chat-diag .cd-steps strong { font-size: 13px }
+.chat-diag .cd-index { width: 21px; color: var(--muted); font-size: 11px }
+.chat-diag .cd-track { height: 3px; background: var(--line); margin: 6px 0 0 31px }
+.chat-diag .cd-track span { display: block; height: 100%; background: var(--mark); opacity: .65 }
+.chat-diag :is(.cd-failed,.cd-interrupted) .cd-track span { background: var(--warn) }
+.chat-diag .cd-indent { margin: 5px 0 0 31px; font-size: 12px }
+.chat-diag .cd-sample { padding: 12px 0 }
+.chat-diag .cd-sample p { margin-top: 3px }
+.chat-diag .cd-storage .cd-actions { margin-top: 8px }
+.chat-diag .cd-empty { padding: 14px 0 20px }
+.chat-diag .cd-export { border-top: 1px solid var(--line); padding: 14px 0 5px; margin-top: 12px }
+.chat-diag .cd-export p, .chat-diag .cd-note { font-size: 12px }
+.chat-diag textarea { display: block; width: 100%; height: 150px; font-size: 12px; margin: 8px 0 }
+@media (max-width: 380px) {
+  .chat-diag .cd-steps .cd-line { gap: 6px; flex-wrap: wrap }
+  .chat-diag .cd-row { gap: 8px }
+}

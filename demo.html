@@ -1,0 +1,188 @@
+<!doctype html>
+<!-- Copyright 2026 heychim | SPDX-License-Identifier: GPL-3.0-only
+     Source: https://github.com/heychim/dukou-chat-diagnostics -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>聊天诊断 · 自建前端接入示例</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; color:#263338; background:white; font:13px/1.6 system-ui,"Microsoft YaHei","Noto Sans SC",sans-serif }
+  button,select,summary { font:inherit; min-height:44px; border:none; background:none; color:inherit; padding:0; cursor:pointer }
+  button:focus-visible,summary:focus-visible,select:focus-visible { outline:2px solid #527786; outline-offset:-2px }
+  header { border-bottom:1px solid #e4e8e9 }
+  header>div,main { max-width:970px; margin:auto; padding-inline:32px }
+  header>div { display:flex; align-items:center; gap:11px; height:69px }
+  header svg { color:#436574 }
+  h1 { font-size:16px; font-weight:600; margin:0; letter-spacing:.04em }
+  header span,header button { color:#596a70; font-size:12px }
+  header button { margin-left:auto }
+  main { display:grid; grid-template-columns:234px minmax(0,1fr); gap:50px; padding-top:30px }
+  aside { padding-right:26px; border-right:1px solid #e5e9eb }
+  aside h2 { font-size:13px; color:#616f75; font-weight:500; margin:0 0 12px; line-height:44px }
+  #cases button { display:flex; align-items:center; text-align:left; width:100%; gap:14px; padding:4px 0; min-height:53px }
+  #cases span { font:12px ui-monospace,monospace; color:#78878e }
+  #cases button[aria-pressed=true] { font-weight:600; color:#2c5265 }
+  #cases button[aria-pressed=true]::after { content:""; margin-left:auto; border:solid currentColor; border-width:0 1px 1px 0; width:6px; height:6px; transform:rotate(-45deg) }
+  #cases button:hover,header button:hover { color:#1f5e73 }
+  #choose { display:none }
+  nav { display:flex; gap:29px; margin-bottom:18px; border-bottom:1px solid #e4e8e9 }
+  nav button { font-size:14px; color:#637076; border-bottom:2px solid transparent }
+  nav button[aria-pressed=true] { color:#243a43; font-weight:600; border-color:#415f6c }
+  #sample { padding-top:13px }
+  #sample>small { display:block; text-align:right; margin-bottom:8px; color:#6c797e; font-size:12px }
+  #sample>p { background:#e7eeea; padding:12px 17px; margin:0 0 20px auto; max-width:86%; width:fit-content; border-radius:15px 3px 15px 15px; font-size:14px }
+  #sample .cd-notice { --cd-tint:#f1f4f5 }
+  main>div { min-width:0; padding-bottom:32px }
+  details { margin-top:30px; border-top:1px solid #e5e9eb }
+  summary { color:#52646b; line-height:44px }
+  pre { color:#425e68; background:#f6f8f8; padding:16px; white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.65 ui-monospace,monospace }
+  #empty { color:#627176 }
+  @media(max-width:730px) {
+    main { display:block; padding:0 18px }
+    header>div { padding-inline:18px; height:56px; gap:8px }
+    #cases,aside h2 { display:none }
+    aside { border:none; padding:0 }
+    #choose { display:flex; align-items:center; gap:14px; color:#5a676d; margin:10px 0 }
+    #choose select { margin-left:auto; font-size:13px; color:#284f60; max-width:69% }
+    nav { gap:24px; margin-bottom:8px }
+    .chat-diag { --cd-height:calc(100dvh - 192px) }
+  }
+</style>
+</head>
+<body>
+<header><div>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v13H10l-5 4v-4H3V4z"/><path d="M6 11h3l2-4 2 7 2-4h2"/></svg>
+  <h1>聊天诊断</h1><span>离线演示</span><button id="reset" type="button">还原示例</button>
+</div></header>
+<main>
+  <aside>
+    <h2>模拟场景</h2><div id="cases"></div>
+    <label id="choose">模拟场景<select aria-label="模拟场景"></select></label>
+  </aside>
+  <div>
+    <nav aria-label="诊断入口">
+      <button data-page="notice">消息提示</button>
+      <button data-page="recent">最近故障</button>
+      <button data-page="records">运行记录</button>
+    </nav>
+    <div id="sample">
+      <small id="who"></small><p id="message"></p>
+    </div>
+    <div id="mount"></div>
+    <p id="empty" hidden>这次运行已清理。点「还原示例」可以重新体验。</p>
+    <details id="integration">
+      <summary>查看这条记录的接入代码</summary>
+      <pre></pre>
+    </details>
+  </div>
+</main>
+<script type="module">
+import {createDiagnostics, mountDiagnostics} from './index.mjs';
+const $ = selector => document.querySelector(selector);
+const step = (name, status, durationMs, reason, httpStatus) => ({name,status,durationMs,reason,httpStatus});
+const saved = step('store','completed',24);
+const model = step('model','completed',967);
+const network = step('receipt','interrupted',4200,'network');
+const failure = step('stream','failed',2468,'stream',409);
+const cases = [
+  ['回执丢失', '帮我设个明早八点的提醒。', {
+    status:'interrupted', delivery:'sent', effect:'unknown', operation:'reminder', reason:'missing', steps:[saved,network]
+  }],
+  ['发送前超时', '今天晚霞很好看。', {
+    status:'failed', delivery:'not_sent', effect:'none', reason:'timeout', steps:[step('check','failed',3200,'timeout')]
+  }],
+  ['回复中断', '上次说的那本书叫什么？', {
+    status:'failed', delivery:'saved', context:'excluded', effect:'none', steps:[saved,failure]
+  }],
+  ['提醒已经创建', '提醒我周末去图书馆，再推荐一本书。', {
+    status:'failed', delivery:'saved', effect:'reminder', steps:[saved,model,step('tool','completed',84),failure]
+  }],
+  ['记忆读取失败', '我们上次聊到哪儿了？', {
+    status:'partial', delivery:'saved', effect:'none', steps:[saved,step('memory','failed',240,'unavailable'),model],
+    cache:[{input:9800, read:7260, ttl:'5m'}]
+  }],
+  ['语音任务待核对', '帮我把刚才写的句子读出来。', {
+    action:'voice', status:'interrupted', delivery:'sent', effect:'unknown', steps:[step('voice','interrupted',5391,'timeout')]
+  }],
+  ['历史刷新失败', '更新历史消息', {
+    action:'sync', status:'failed', reason:'network', steps:[step('sync','failed',800,'network')]
+  }],
+  ['回复已恢复', '下次接着聊吧。', {
+    status:'recovered', delivery:'saved', effect:'none', steps:[saved,step('model','failed',125,'rate',429),model],
+    cache:[{input:1200, read:0, ttl:'5m'}, {input:1200,ttl:'5m'}]
+  }],
+  ['摘要已更新', '整理较早的对话', {
+    action:'summary', status:'completed', steps:[step('summary','completed',1732)],
+    cache:[{input:2400, read:0, write:1400, ttl:'1h'}]
+  }]
+];
+const scenarios = cases.map(([label,text,data], i) => ({
+  label, text, input: {windowTag:'demo',requestId:'sample-'+i,action:'send',
+    durationMs:data.steps.reduce((sum,s) => sum+s.durationMs,0), ...data}
+}));
+async function lookup(identity) {
+  await new Promise(resolve => setTimeout(resolve,350));
+  if (identity.requestId === 'sample-0') {
+    return {...identity, status:'completed', delivery:'saved', effect:'reminder',
+      steps:[saved, network, step('receipt','completed',172)]};
+  }
+  if (identity.requestId === 'sample-5') {
+    return {...identity, status:'waiting', source:'server', version:1};
+  }
+  return null;
+}
+let store, keys, dispose, selected = 0;
+const menu = $('#choose select');
+const buttons = scenarios.map((item, i) => {
+  const button = document.createElement('button');
+  const index = document.createElement('span');
+  index.textContent = String(i+1).padStart(2,'0');
+  button.append(index, item.label);
+  button.onclick = () => choose(i);
+  $('#cases').append(button);
+  menu.add(new Option(item.label,String(i)));
+  return button;
+});
+function choose(i) {
+  selected = i;
+  render('notice');
+}
+function render(page) {
+  dispose?.();
+  const isNotice = page === 'notice';
+  const current = scenarios[selected];
+  const key = keys[selected];
+  const missing = !store.get(key) || store.get(key).cleared;
+  $('#sample').hidden = !isNotice || missing;
+  $('#empty').hidden = !isNotice || !missing;
+  $('#integration').hidden = !isNotice || missing;
+  $('#integration').open = false;
+  $('#message').textContent = current.text;
+  $('#who').textContent = ['sync','summary'].includes(current.input.action) ? '后台任务' : 'user';
+  $('pre').textContent = `const run = store.record(${JSON.stringify(current.input, null, 2)});\n\nmountDiagnostics(element, store, {\n  page: 'notice', key: run.key\n});`;
+  menu.value = String(selected);
+  buttons.forEach((b,i) => b.setAttribute('aria-pressed',String(i===selected && isNotice)));
+  for (const button of document.querySelectorAll('nav button')) {
+    button.setAttribute('aria-pressed',String(button.dataset.page===page));
+  }
+  dispose = mountDiagnostics($('#mount'),store,{page,key, onLocate: isNotice ? undefined : ({requestId}) => {
+    choose(scenarios.findIndex(item => item.input.requestId === requestId));
+  }});
+}
+function start() {
+  store = createDiagnostics({lookup});
+  const now = Date.now();
+  keys = scenarios.map(({input},i) => store.record({...input,at:now-i*95000}).key);
+  choose(0);
+}
+menu.onchange = () => choose(Number(menu.value));
+for (const button of document.querySelectorAll('nav button')) button.onclick = () => render(button.dataset.page);
+$('#reset').onclick = start;
+start();
+</script>
+</body>
+</html>
